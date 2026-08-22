@@ -36,7 +36,17 @@ export default function VietnamMap() {
         if (!res.ok) throw new Error('Failed to load map data');
         return res.json();
       })
-      .then(data => setGeoData(data))
+      .then(data => {
+        // Fix winding order for d3-geo spherical projection
+        data.features.forEach((f: any) => {
+          if (f.geometry.type === 'Polygon') {
+            f.geometry.coordinates.forEach((ring: any[]) => ring.reverse());
+          } else if (f.geometry.type === 'MultiPolygon') {
+            f.geometry.coordinates.forEach((poly: any[]) => poly.forEach((ring: any[]) => ring.reverse()));
+          }
+        });
+        setGeoData(data);
+      })
       .catch(err => {
         console.error(err);
         setError('Could not load map data.');
