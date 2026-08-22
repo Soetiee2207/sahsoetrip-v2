@@ -1,0 +1,33 @@
+--- SahSoeTrip Geography Audit ---
+
+# Audit 1 - Feature Integrity
+Features: 63
+Metadata Records: 63
+Unique Geo Codes: 63
+Unique Meta Codes: 63
+Unique Geo IDs: 63
+Orphan Geo: 0
+Orphan Meta: 0
+Duplicate Geo: []
+Duplicate Meta: []
+
+# Audit 2 - Canonical Mapping (Special Attention)
+Meta: Thành phố Hà Nội (Code: 01) -> GeoJSON: Thành phố Hà Nội (Code: 01)
+Meta: Thành phố Huế (Code: 46) -> GeoJSON: Thành phố Huế (Code: 46)
+Meta: Thành phố Đà Nẵng (Code: 48) -> GeoJSON: Thành phố Đà Nẵng (Code: 48)
+Meta: Tỉnh Khánh Hòa (Code: 56) -> GeoJSON: Tỉnh Khánh Hòa (Code: 56)
+Meta: Tỉnh Kiên Giang (Code: 91) -> GeoJSON: Tỉnh Kiên Giang (Code: 91)
+
+# Audit 3 - Geometry Validity
+Polygon Count: 45
+MultiPolygon Count: 18
+Invalid Geometries: 0
+
+# Audit 4 - Islands
+Da Nang: Max Longitude = 112.71489349
+ -> Hoàng Sa (Paracel Islands) is present.
+Khanh Hoa: Max Longitude = 117.83545743800005
+ -> Trường Sa (Spratly Islands) is present.
+
+# Audit 5 - File Size
+Final GeoJSON Size: 0.86 MB
