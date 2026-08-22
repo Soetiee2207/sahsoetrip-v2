@@ -63,6 +63,9 @@
   --muted-foreground: #173B4D; /* Deep Ocean */
   --accent: #D9A6B2; /* Blush */
   --accent-foreground: #FAFCFC;
+  --color-not_visited: #DDEFF4; /* Mist */
+  --color-planning: #A9D8E6;    /* Soft Sky */
+  --color-visited: #6FAFC4;     /* Soe Blue */
   --destructive: oklch(0.577 0.245 27.325);
   --border: #A9D8E6; /* Soft Sky */
   --input: #DDEFF4; /* Mist */
@@ -100,6 +103,9 @@
   --muted-foreground: #DDEFF4; /* Mist */
   --accent: #D9A6B2; /* Blush */
   --accent-foreground: #FAFCFC;
+  --color-not_visited: #173B4D; /* Deep Ocean for dark mode approx */
+  --color-planning: #20313A;
+  --color-visited: #A9D8E6;
   --destructive: oklch(0.704 0.191 22.216);
   --border: #6FAFC4;
   --input: #6FAFC4;
