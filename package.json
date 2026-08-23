@@ -10,8 +10,9 @@
     "geography:extract": "python scripts/geography/extract/extract.py",
     "geography:transform": "python scripts/geography/transform/normalize.py",
     "geography:simplify": "npx mapshaper scripts/geography/transform/vietnam-normalized.geojson -simplify visvalingam 5% keep-shapes -o public/map/historical-63/vietnam-63.geojson format=geojson",
+    "geography:rewind": "python scripts/geography/transform/rewind.py public/map/historical-63/vietnam-63.geojson",
     "geography:validate": "python scripts/geography/validate/topology_validate.py",
-    "geography:pipeline": "npm run geography:extract && npm run geography:transform && npm run geography:simplify && npm run geography:validate"
+    "geography:pipeline": "npm run geography:extract && npm run geography:transform && npm run geography:simplify && npm run geography:rewind && npm run geography:validate"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

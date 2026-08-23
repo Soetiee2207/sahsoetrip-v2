@@ -42,17 +42,18 @@ export const ProvinceShape: React.FC<ProvinceShapeProps> = React.memo(({
     <motion.path
       d={path}
       fill={fillColor}
-      stroke={isSelected || isHovered ? "var(--foreground)" : "var(--background)"}
-      strokeWidth={isSelected ? 1.5 : isHovered ? 1 : 0.5}
+      stroke={isSelected ? "var(--foreground)" : isHovered ? "var(--primary)" : "var(--background)"}
+      strokeWidth={isSelected ? 1.5 : isHovered ? 1.5 : 0.75}
       vectorEffect="non-scaling-stroke"
       style={{ 
         cursor: 'pointer',
-        filter: isSelected ? 'drop-shadow(0px 4px 12px rgba(0,0,0,0.15))' : 'none'
+        filter: isSelected ? 'drop-shadow(0px 4px 12px rgba(23,59,77,0.15))' : 'none',
+        transformOrigin: 'center center'
       }}
-      initial={{ fillOpacity: 0.8 }}
+      initial={{ fillOpacity: 0.95 }}
       animate={{ 
-        fillOpacity: isHovered || isSelected ? 1 : 0.8,
-        scale: isHovered ? 1.002 : 1, // extremely subtle
+        fillOpacity: isHovered || isSelected ? 1 : 0.95,
+        scale: isHovered && !isSelected ? 1.002 : 1,
       }}
       transition={{ duration: 0.2 }}
       onMouseEnter={(e: React.MouseEvent) => onHover(province, e)}
