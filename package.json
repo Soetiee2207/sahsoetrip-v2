@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
     "geography:extract": "python scripts/geography/extract/extract.py",
     "geography:transform": "python scripts/geography/transform/normalize.py",
     "geography:simplify": "npx mapshaper scripts/geography/transform/vietnam-normalized.geojson -simplify visvalingam 5% keep-shapes -o public/map/historical-63/vietnam-63.geojson format=geojson",
@@ -40,7 +41,8 @@
     "shadcn": "^4.19.0",
     "tailwind-merge": "^3.6.0",
     "three": "^0.185.1",
-    "tw-animate-css": "^1.4.0"
+    "tw-animate-css": "^1.4.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -54,6 +56,7 @@
     "eslint-config-next": "16.3.2",
     "tailwindcss": "^4",
     "tsx": "^4.23.12",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.11"
   }
 }
