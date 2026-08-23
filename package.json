@@ -12,19 +12,28 @@
     "geography:simplify": "npx mapshaper scripts/geography/transform/vietnam-normalized.geojson -simplify visvalingam 5% keep-shapes -o public/map/historical-63/vietnam-63.geojson format=geojson",
     "geography:rewind": "python scripts/geography/transform/rewind.py public/map/historical-63/vietnam-63.geojson",
     "geography:validate": "python scripts/geography/validate/topology_validate.py",
-    "geography:pipeline": "npm run geography:extract && npm run geography:transform && npm run geography:simplify && npm run geography:rewind && npm run geography:validate"
+    "geography:pipeline": "npm run geography:extract && npm run geography:transform && npm run geography:simplify && npm run geography:rewind && npm run geography:validate",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:seed": "tsx src/db/seed.ts",
+    "db:verify": "tsx src/db/verify.ts",
+    "db:reset": "echo 'WARNING: THIS WILL DESTROY ALL DATA.' && drizzle-kit drop && npm run db:migrate && npm run db:seed"
   },
   "dependencies": {
+    "@auth/drizzle-adapter": "^1.11.3",
     "@base-ui/react": "^1.7.0",
     "@react-three/fiber": "^9.7.0",
     "@types/three": "^0.185.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "d3-geo": "^3.1.1",
+    "drizzle-orm": "^0.45.2",
     "gsap": "^3.15.0",
     "lucide-react": "^1.33.0",
     "motion": "^13.1.1",
     "next": "16.3.2",
+    "next-auth": "^4.24.15",
+    "postgres": "^3.4.9",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "shadcn": "^4.19.0",
@@ -38,9 +47,12 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv": "^17.4.2",
+    "drizzle-kit": "^0.31.10",
     "eslint": "^9",
     "eslint-config-next": "16.3.2",
     "tailwindcss": "^4",
+    "tsx": "^4.23.12",
     "typescript": "^5"
   }
 }

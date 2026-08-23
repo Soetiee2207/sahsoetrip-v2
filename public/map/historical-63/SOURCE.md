@@ -10,6 +10,7 @@ This document records the exact provenance and transformation pipeline for the i
 * **License:** MIT
 * **Attribution:** Thang Le Quoc and contributors
 * **Scope:** 63 provinces and municipalities
+* **Extraction:** The canonical database seed artifact `provinces.json` is generated explicitly from `json/full_json_generated_data_vn_units.json` in v2.4.0 to extract complete root-level metadata including `region` and `admin_type`.
 
 ## Geometry Source
 
