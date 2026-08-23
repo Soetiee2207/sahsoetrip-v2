@@ -1,5 +1,5 @@
 import { db } from './index';
-import { provinces, users, couples, coupleMembers, trips, tripDestinations } from './schema';
+import { provinces, users, couples, coupleMembers } from './schema';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -95,22 +95,6 @@ async function runSeed() {
         { coupleId, userId: sahId, role: 'OWNER' },
         { coupleId, userId: soeId, role: 'OWNER' }
       ]).onConflictDoNothing();
-
-      // 3. Seed Temporary Test Trips
-      console.log('Inserting temporary test trips...');
-      const insertedTrips = await db.insert(trips).values([
-        { coupleId, title: 'Hanoi Trip', status: 'COMPLETED', datePrecision: 'DAY', startDate: '2023-01-01' },
-        { coupleId, title: 'Quang Ninh Trip', status: 'PLANNED', datePrecision: 'DAY', startDate: '2023-02-01' },
-        { coupleId, title: 'Ninh Binh Trip', status: 'COMPLETED', datePrecision: 'DAY', startDate: '2023-03-01' }
-      ]).onConflictDoNothing().returning();
-      
-      if (insertedTrips.length === 3) {
-        await db.insert(tripDestinations).values([
-          { tripId: insertedTrips[0].id, provinceCode: '01', order: 1 }, // Hanoi
-          { tripId: insertedTrips[1].id, provinceCode: '17', order: 1 }, // Quang Ninh
-          { tripId: insertedTrips[2].id, provinceCode: '37', order: 1 }, // Ninh Binh
-        ]).onConflictDoNothing();
-      }
     }
   }
 

@@ -28,6 +28,7 @@ const colors = {
   NOT_VISITED: hexToColor(PROVINCE_COLORS.NOT_VISITED),
   PLANNING: hexToColor(PROVINCE_COLORS.PLANNING),
   VISITED: hexToColor(PROVINCE_COLORS.VISITED),
+  LOADING: hexToColor(PROVINCE_COLORS.LOADING),
   SELECTED: hexToColor('#173B4D'), // Deep Ocean
   HOVER: new THREE.Color('#9AC9D8'), // Soft Sky adjusted
   EDGE: hexToColor('#173B4D'), // Subtle Navy Ink / Deep Ocean for edges
@@ -177,6 +178,7 @@ function ProvinceMesh({
   else if (isHovered) targetColor = colors.HOVER;
   else if (state === 'VISITED') targetColor = colors.VISITED;
   else if (state === 'PLANNING') targetColor = colors.PLANNING;
+  else if (state === 'LOADING') targetColor = colors.LOADING;
 
   return (
     <mesh
@@ -235,6 +237,32 @@ export function VietnamMap3D({ geoData, projection, width, height, onFallback }:
       onFallback?.();
     }
   }, [onFallback]);
+
+  // Performance Measurement Baseline
+  useEffect(() => {
+    const startTime = performance.now();
+    let frameCount = 0;
+    
+    // Request animation frame to measure "first usable frame" and rough FPS
+    const measureFrame = () => {
+      const now = performance.now();
+      if (frameCount === 0) {
+        console.log(`[3D Perf] First frame rendered in: ${(now - startTime).toFixed(2)}ms`);
+      }
+      
+      frameCount++;
+      
+      if (now - startTime > 2000) {
+        // Log FPS after 2 seconds (stabilization)
+        const fps = (frameCount / ((now - startTime) / 1000)).toFixed(1);
+        console.log(`[3D Perf] Stabilized FPS (~2s window): ${fps}`);
+      } else {
+        requestAnimationFrame(measureFrame);
+      }
+    };
+    
+    requestAnimationFrame(measureFrame);
+  }, []);
 
   // Convert GeoJSON to THREE.Shapes
   const provinceShapes = useMemo(() => {

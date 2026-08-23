@@ -53,6 +53,14 @@ export function JourneyMapProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const getProvinceState = (code: string): ProvinceJourneyState => {
+    if (isLoading) {
+      return {
+        status: 'LOADING',
+        tripCount: 0,
+        memoryCount: 0,
+      };
+    }
+    
     return journeyStates[code] || {
       status: 'NOT_VISITED',
       tripCount: 0,

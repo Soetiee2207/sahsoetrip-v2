@@ -1,4 +1,4 @@
-export type JourneyStatus = 'NOT_VISITED' | 'PLANNING' | 'VISITED';
+export type JourneyStatus = 'NOT_VISITED' | 'PLANNING' | 'VISITED' | 'LOADING';
 
 export interface Province {
   id: string; // The canonical code used as ID
