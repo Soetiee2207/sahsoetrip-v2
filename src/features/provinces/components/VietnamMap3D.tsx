@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useMemo, useEffect } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import gsap from 'gsap';
 import { useProvinceSelection } from '../hooks/useProvinceSelection';
 import { getProvinceState } from '../data/provinces';
 import { Province } from '../types/province';
@@ -29,7 +30,105 @@ const colors = {
   VISITED: hexToColor(PROVINCE_COLORS.VISITED),
   SELECTED: hexToColor('#173B4D'), // Deep Ocean
   HOVER: new THREE.Color('#9AC9D8'), // Soft Sky adjusted
+  EDGE: hexToColor('#173B4D'), // Subtle Navy Ink / Deep Ocean for edges
 };
+
+function CameraController({ 
+  selectedProvince, 
+  provinceMeshesRef, 
+  width 
+}: { 
+  selectedProvince: Province | null, 
+  provinceMeshesRef: React.MutableRefObject<Record<string, THREE.Mesh | null>>,
+  width: number 
+}) {
+  const { camera, size } = useThree();
+  const initialMount = React.useRef(true);
+
+  useEffect(() => {
+    // 1. Overview calculation
+    // We want the entire 800-unit map to fit inside the current viewport size.
+    const padding = size.width < 768 ? 0.95 : 0.9;
+    const baseZoomX = size.width / 800;
+    const baseZoomY = size.height / 800;
+    const overviewZoom = Math.min(baseZoomX, baseZoomY) * padding;
+    const isMobile = size.width < 768;
+
+    if (selectedProvince && provinceMeshesRef.current[selectedProvince.code]) {
+      const mesh = provinceMeshesRef.current[selectedProvince.code]!;
+      const box = new THREE.Box3().setFromObject(mesh);
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+      const boxSize = new THREE.Vector3();
+      box.getSize(boxSize);
+      
+      const maxDim = Math.max(boxSize.x, boxSize.y);
+      
+      // Calculate optimal focus zoom
+      const targetZoomRatio = isMobile ? 0.45 : 0.55;
+      const sizeBasedZoom = (size.width / maxDim) * targetZoomRatio;
+      
+      // Clamp zoom to preserve context and avoid extreme close-ups
+      const focusZoom = Math.max(overviewZoom * 1.5, Math.min(sizeBasedZoom, overviewZoom * (isMobile ? 2.5 : 5)));
+
+      // Shift camera down on mobile to push map up (safeguard for bottom sheet UI)
+      let targetY = center.y;
+      if (isMobile) {
+        const worldHeight = size.height / focusZoom;
+        targetY = center.y - (worldHeight * 0.18);
+      }
+
+      if (initialMount.current) {
+        gsap.set(camera.position, { x: center.x, y: targetY });
+        gsap.set(camera, { zoom: focusZoom });
+        camera.updateProjectionMatrix();
+        initialMount.current = false;
+        return;
+      }
+
+      gsap.to(camera.position, {
+        x: center.x,
+        y: targetY,
+        duration: 1.2,
+        ease: 'power3.inOut',
+        onUpdate: () => camera.updateProjectionMatrix()
+      });
+      
+      gsap.to(camera, {
+        zoom: focusZoom,
+        duration: 1.2,
+        ease: 'power3.inOut',
+        onUpdate: () => camera.updateProjectionMatrix()
+      });
+    } else {
+      // Return to Overview
+      if (initialMount.current) {
+        gsap.set(camera.position, { x: 0, y: 0 });
+        gsap.set(camera, { zoom: overviewZoom });
+        camera.updateProjectionMatrix();
+        initialMount.current = false;
+        return;
+      }
+
+      gsap.to(camera.position, {
+        x: 0,
+        y: 0,
+        duration: 1.2,
+        ease: 'power3.inOut',
+        onUpdate: () => camera.updateProjectionMatrix()
+      });
+      
+      gsap.to(camera, {
+        zoom: overviewZoom,
+        duration: 1.2,
+        ease: 'power3.inOut',
+        onUpdate: () => camera.updateProjectionMatrix()
+      });
+    }
+  }, [selectedProvince, camera, size.width, size.height, width, provinceMeshesRef]);
+
+  return null;
+}
 
 // Component for a single province mesh
 function ProvinceMesh({ 
@@ -39,7 +138,8 @@ function ProvinceMesh({
   isHovered, 
   onClick,
   onPointerOver,
-  onPointerOut
+  onPointerOut,
+  meshRef
 }: { 
   shapes: THREE.Shape[],
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -48,11 +148,29 @@ function ProvinceMesh({
   isHovered: boolean,
   onClick: () => void,
   onPointerOver: () => void,
-  onPointerOut: () => void
+  onPointerOut: () => void,
+  meshRef: (mesh: THREE.Mesh | null) => void
 }) {
+  // Map conceptual scale to actual 3D depth (map is 800 units wide)
+  let depth = 8; // 0.08 * 100
+  if (isSelected) depth = 30; // 0.30 * 100
+  else if (state === 'VISITED') depth = 22; // 0.22 * 100
+  else if (state === 'PLANNING') depth = 14; // 0.14 * 100
+  
+  if (isHovered && !isSelected) depth += 2; // Subtle hover lift
+
+  const extrudeSettings = useMemo(() => ({
+    depth: depth,
+    bevelEnabled: true,
+    bevelSegments: 1,
+    steps: 1,
+    bevelSize: 0.2,
+    bevelThickness: 0.2,
+  }), [depth]);
+
   const geometry = useMemo(() => {
-    return new THREE.ShapeGeometry(shapes);
-  }, [shapes]);
+    return new THREE.ExtrudeGeometry(shapes, extrudeSettings);
+  }, [shapes, extrudeSettings]);
 
   let targetColor = colors.NOT_VISITED;
   if (isSelected) targetColor = colors.SELECTED;
@@ -62,7 +180,10 @@ function ProvinceMesh({
 
   return (
     <mesh
+      ref={meshRef}
       geometry={geometry}
+      castShadow
+      receiveShadow
       onClick={(e) => {
         e.stopPropagation();
         onClick();
@@ -74,14 +195,17 @@ function ProvinceMesh({
       onPointerOut={() => {
         onPointerOut();
       }}
-      position={[0, 0, isSelected ? 2 : (isHovered ? 1 : 0)]}
     >
       <meshStandardMaterial 
         color={targetColor}
-        roughness={0.8}
-        metalness={0.1}
-        side={THREE.DoubleSide}
+        roughness={0.9}
+        metalness={0.02}
       />
+      {/* Subtle edge boundary */}
+      <lineSegments>
+        <edgesGeometry args={[geometry, 30]} />
+        <lineBasicMaterial color={colors.EDGE} transparent opacity={0.15} />
+      </lineSegments>
     </mesh>
   );
 }
@@ -94,6 +218,8 @@ export function VietnamMap3D({ geoData, projection, width, height, onFallback }:
     clearSelection,
     hoverProvince,
   } = useProvinceSelection();
+
+  const provinceMeshesRef = React.useRef<Record<string, THREE.Mesh | null>>({});
 
   // Validate WebGL support, if failing, call onFallback
   useEffect(() => {
@@ -185,11 +311,35 @@ export function VietnamMap3D({ geoData, projection, width, height, onFallback }:
         camera={{ position: [0, 0, 800], fov: 50, near: 0.1, far: 2000 }}
         orthographic
         gl={{ antialias: true, alpha: true }}
+        shadows
       >
-        <ambientLight intensity={0.6} />
-        <directionalLight position={[10, 10, 10]} intensity={0.5} />
+        <CameraController selectedProvince={selectedProvince} provinceMeshesRef={provinceMeshesRef} width={width} />
+        {/* Soft Ice Light */}
+        <ambientLight intensity={0.75} color="#f0f7fa" />
+        <directionalLight 
+          position={[-200, 200, 400]} 
+          intensity={0.65} 
+          color="#ffffff" 
+          castShadow 
+          shadow-mapSize={[1024, 1024]}
+          shadow-camera-near={100}
+          shadow-camera-far={1000}
+          shadow-camera-left={-width}
+          shadow-camera-right={width}
+          shadow-camera-top={height}
+          shadow-camera-bottom={-height}
+          shadow-bias={-0.001}
+        />
         
-        <group position={[0, 0, 0]}>
+        {/* Tilt the map backward slightly to reveal depth */}
+        <group position={[0, 0, 0]} rotation={[-Math.PI / 15, 0, 0]}>
+          
+          {/* Subtle drop shadow receiver plane underneath the map */}
+          <mesh position={[0, 0, -2]} receiveShadow>
+            <planeGeometry args={[width * 3, height * 3]} />
+            <shadowMaterial opacity={0.04} />
+          </mesh>
+
           {provinceShapes.map((item: { province: Province, shapes: THREE.Shape[] }, i: number) => {
             const { province, shapes } = item;
             const isSelected = selectedProvince?.code === province.code;
@@ -206,6 +356,7 @@ export function VietnamMap3D({ geoData, projection, width, height, onFallback }:
                 onClick={() => selectProvince(province)}
                 onPointerOver={() => hoverProvince(province)}
                 onPointerOut={() => hoverProvince(null)}
+                meshRef={(el) => { provinceMeshesRef.current[province.code] = el; }}
               />
             );
           })}
