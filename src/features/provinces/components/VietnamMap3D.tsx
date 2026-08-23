@@ -5,7 +5,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { useProvinceSelection } from '../hooks/useProvinceSelection';
-import { getProvinceState } from '../data/provinces';
+import { useJourneyMap } from '../context/JourneyMapContext';
 import { Province } from '../types/province';
 import { PROVINCE_COLORS } from '../utils/province-status';
 import type * as d3 from 'd3-geo';
@@ -218,6 +218,8 @@ export function VietnamMap3D({ geoData, projection, width, height, onFallback }:
     clearSelection,
     hoverProvince,
   } = useProvinceSelection();
+
+  const { getProvinceState } = useJourneyMap();
 
   const provinceMeshesRef = React.useRef<Record<string, THREE.Mesh | null>>({});
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Province, ProvinceJourneyState } from '../types/province';
-import { getProvinceState } from '../data/provinces';
+import { useJourneyMap } from '../context/JourneyMapContext';
 
 interface ProvinceTooltipProps {
   province: Province | null;
@@ -9,6 +9,8 @@ interface ProvinceTooltipProps {
 }
 
 export const ProvinceTooltip: React.FC<ProvinceTooltipProps> = ({ province, position }) => {
+  const { getProvinceState } = useJourneyMap();
+  
   if (!province) return null;
 
   const state: ProvinceJourneyState = getProvinceState(province.code);

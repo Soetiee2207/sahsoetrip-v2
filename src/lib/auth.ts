@@ -23,10 +23,20 @@ export const authOptions: NextAuthOptions = {
   },
   callbacks: {
     async signIn({ user }) {
-      const allowedEmails = ['sah@example.com', 'soe@example.com'];
-      if (user.email && allowedEmails.includes(user.email)) {
+      const sahEmail = process.env.SAH_ALLOWED_EMAIL?.trim().toLowerCase();
+      const soeEmail = process.env.SOE_ALLOWED_EMAIL?.trim().toLowerCase();
+
+      const incomingEmail = user.email?.trim().toLowerCase();
+
+      if (!sahEmail || !soeEmail) {
+        console.error('Authentication rejected: Server missing SAH_ALLOWED_EMAIL or SOE_ALLOWED_EMAIL.');
+        return false;
+      }
+
+      if (incomingEmail && (incomingEmail === sahEmail || incomingEmail === soeEmail)) {
         return true;
       }
+      
       console.warn(`Blocked unauthorized login attempt from email: ${user.email}`);
       return false; 
     },

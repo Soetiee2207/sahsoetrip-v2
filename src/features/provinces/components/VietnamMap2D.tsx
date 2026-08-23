@@ -4,7 +4,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { ProvinceShape } from './ProvinceShape';
 import { useProvinceSelection } from '../hooks/useProvinceSelection';
-import { getProvinceState } from '../data/provinces';
+import { useJourneyMap } from '../context/JourneyMapContext';
 import { Province } from '../types/province';
 import type * as d3 from 'd3-geo';
 
@@ -16,13 +16,8 @@ interface VietnamMap2DProps {
 }
 
 export function VietnamMap2D({ geoData, pathGenerator, viewBox }: VietnamMap2DProps) {
-  const {
-    selectedProvince,
-    hoveredProvince,
-    selectProvince,
-    clearSelection,
-    hoverProvince,
-  } = useProvinceSelection();
+  const { selectedProvince, hoveredProvince, selectProvince, clearSelection, hoverProvince } = useProvinceSelection();
+  const { getProvinceState } = useJourneyMap();
 
   return (
     <div 

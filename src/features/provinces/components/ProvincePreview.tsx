@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Province, ProvinceJourneyState } from '../types/province';
-import { getProvinceState } from '../data/provinces';
+import { useJourneyMap } from '../context/JourneyMapContext';
 import { MapPin, Image as ImageIcon, Map, X } from 'lucide-react';
 
 interface ProvincePreviewProps {
@@ -10,6 +10,8 @@ interface ProvincePreviewProps {
 }
 
 export const ProvincePreview: React.FC<ProvincePreviewProps> = ({ province, onClose }) => {
+  const { getProvinceState } = useJourneyMap();
+
   if (!province) return null;
 
   const state: ProvinceJourneyState = getProvinceState(province.code);

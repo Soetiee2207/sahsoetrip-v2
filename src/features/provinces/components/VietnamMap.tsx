@@ -17,12 +17,24 @@ interface GeoJSONData {
   features: any[];
 }
 
-export default function VietnamMap() {
+import { JourneyMapProvider, useJourneyMap } from '../context/JourneyMapContext';
+
+export default function VietnamMapWrapper() {
+  return (
+    <JourneyMapProvider>
+      <VietnamMap />
+    </JourneyMapProvider>
+  );
+}
+
+function VietnamMap() {
   const [geoData, setGeoData] = useState<GeoJSONData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'2D' | '3D'>('2D');
   const [transitionState, setTransitionState] = useState<'IDLE' | 'TO_3D' | 'TO_2D'>('IDLE');
   
+  const { error: journeyError } = useJourneyMap();
+
   const map2DContainerRef = useRef<HTMLDivElement>(null);
   const map3DContainerRef = useRef<HTMLDivElement>(null);
   const whaleRef = useRef<HTMLDivElement>(null);
@@ -217,6 +229,12 @@ export default function VietnamMap() {
   return (
     <div className="relative w-full aspect-[4/5] md:aspect-[1/1] bg-gradient-to-b from-background to-muted/20 border border-border/40 rounded-[2.5rem] overflow-hidden shadow-[inset_0_0_100px_rgba(23,59,77,0.03)]">
       
+      {journeyError && (
+        <div className="absolute top-4 right-4 z-50 bg-destructive/10 text-destructive text-xs px-3 py-1.5 rounded-full border border-destructive/20 backdrop-blur-sm shadow-sm">
+          {journeyError}
+        </div>
+      )}
+
       {/* Background Decor */}
       <div className="absolute top-1/4 left-1/4 w-[300px] h-[300px] bg-primary/5 rounded-full blur-[100px] pointer-events-none" />
       <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-secondary/5 rounded-full blur-[120px] pointer-events-none" />

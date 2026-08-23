@@ -13,11 +13,14 @@ export async function getCurrentCouple(userId: string) {
   })
   .from(coupleMembers)
   .innerJoin(couples, eq(coupleMembers.coupleId, couples.id))
-  .where(eq(coupleMembers.userId, userId))
-  .limit(1);
+  .where(eq(coupleMembers.userId, userId));
 
   if (memberships.length === 0) {
     return null;
+  }
+
+  if (memberships.length > 1) {
+    throw new Error('Application Invariant Violated: Multiple couple memberships exist for the user.');
   }
 
   return memberships[0].couple;
