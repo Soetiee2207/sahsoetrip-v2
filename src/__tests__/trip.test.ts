@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { db } from '@/db';
 import { trips, tripDestinations, couples, coupleMembers, users, provinces } from '@/db/schema';
 import { createTrip, getTripById, deleteTrip, updateTrip, addDestination, reorderDestinations, deleteDestination } from '@/db/repositories/trip.repository';
@@ -94,7 +94,8 @@ describe('Trip CRUD & Domain Logic', () => {
   describe('State Transitions', () => {
     let tripId: string;
 
-    beforeAll(async () => {
+    beforeEach(async () => {
+      // Create a fresh DRAFT trip for each transition sequence test
       tripId = await createTrip(coupleAId, {
         title: 'Transition Trip',
         status: 'DRAFT',
@@ -104,21 +105,80 @@ describe('Trip CRUD & Domain Logic', () => {
       });
     });
 
-    it('allows DRAFT -> PLANNED', async () => {
-      await expect(updateTrip(coupleAId, tripId, { status: 'PLANNED' })).resolves.not.toThrow();
+    describe('Valid Transitions', () => {
+      it('allows DRAFT -> PLANNED', async () => {
+        await expect(updateTrip(coupleAId, tripId, { status: 'PLANNED' })).resolves.not.toThrow();
+      });
+
+      it('allows DRAFT -> CANCELLED', async () => {
+        await expect(updateTrip(coupleAId, tripId, { status: 'CANCELLED' })).resolves.not.toThrow();
+      });
+
+      it('allows PLANNED -> DRAFT', async () => {
+        await updateTrip(coupleAId, tripId, { status: 'PLANNED' });
+        await expect(updateTrip(coupleAId, tripId, { status: 'DRAFT' })).resolves.not.toThrow();
+      });
+
+      it('allows PLANNED -> IN_PROGRESS', async () => {
+        await updateTrip(coupleAId, tripId, { status: 'PLANNED' });
+        await expect(updateTrip(coupleAId, tripId, { status: 'IN_PROGRESS' })).resolves.not.toThrow();
+      });
+
+      it('allows PLANNED -> CANCELLED', async () => {
+        await updateTrip(coupleAId, tripId, { status: 'PLANNED' });
+        await expect(updateTrip(coupleAId, tripId, { status: 'CANCELLED' })).resolves.not.toThrow();
+      });
+
+      it('allows IN_PROGRESS -> COMPLETED', async () => {
+        await updateTrip(coupleAId, tripId, { status: 'PLANNED' });
+        await updateTrip(coupleAId, tripId, { status: 'IN_PROGRESS' });
+        await expect(updateTrip(coupleAId, tripId, { status: 'COMPLETED' })).resolves.not.toThrow();
+      });
+
+      it('allows IN_PROGRESS -> CANCELLED', async () => {
+        await updateTrip(coupleAId, tripId, { status: 'PLANNED' });
+        await updateTrip(coupleAId, tripId, { status: 'IN_PROGRESS' });
+        await expect(updateTrip(coupleAId, tripId, { status: 'CANCELLED' })).resolves.not.toThrow();
+      });
     });
 
-    it('allows PLANNED -> IN_PROGRESS', async () => {
-      await expect(updateTrip(coupleAId, tripId, { status: 'IN_PROGRESS' })).resolves.not.toThrow();
-    });
+    describe('Invalid Transitions', () => {
+      it('blocks DRAFT -> IN_PROGRESS', async () => {
+        await expect(updateTrip(coupleAId, tripId, { status: 'IN_PROGRESS' })).rejects.toThrow(InvalidTripStateTransitionError);
+      });
 
-    it('allows IN_PROGRESS -> COMPLETED', async () => {
-      await expect(updateTrip(coupleAId, tripId, { status: 'COMPLETED' })).resolves.not.toThrow();
-    });
+      it('blocks DRAFT -> COMPLETED', async () => {
+        await expect(updateTrip(coupleAId, tripId, { status: 'COMPLETED' })).rejects.toThrow(InvalidTripStateTransitionError);
+      });
 
-    it('blocks COMPLETED -> PLANNED', async () => {
-      await expect(updateTrip(coupleAId, tripId, { status: 'PLANNED' }))
-        .rejects.toThrow(InvalidTripStateTransitionError);
+      it('blocks PLANNED -> COMPLETED', async () => {
+        await updateTrip(coupleAId, tripId, { status: 'PLANNED' });
+        await expect(updateTrip(coupleAId, tripId, { status: 'COMPLETED' })).rejects.toThrow(InvalidTripStateTransitionError);
+      });
+
+      it('blocks COMPLETED -> PLANNED', async () => {
+        await updateTrip(coupleAId, tripId, { status: 'PLANNED' });
+        await updateTrip(coupleAId, tripId, { status: 'IN_PROGRESS' });
+        await updateTrip(coupleAId, tripId, { status: 'COMPLETED' });
+        await expect(updateTrip(coupleAId, tripId, { status: 'PLANNED' })).rejects.toThrow(InvalidTripStateTransitionError);
+      });
+
+      it('blocks COMPLETED -> CANCELLED', async () => {
+        await updateTrip(coupleAId, tripId, { status: 'PLANNED' });
+        await updateTrip(coupleAId, tripId, { status: 'IN_PROGRESS' });
+        await updateTrip(coupleAId, tripId, { status: 'COMPLETED' });
+        await expect(updateTrip(coupleAId, tripId, { status: 'CANCELLED' })).rejects.toThrow(InvalidTripStateTransitionError);
+      });
+
+      it('blocks CANCELLED -> PLANNED', async () => {
+        await updateTrip(coupleAId, tripId, { status: 'CANCELLED' });
+        await expect(updateTrip(coupleAId, tripId, { status: 'PLANNED' })).rejects.toThrow(InvalidTripStateTransitionError);
+      });
+
+      it('blocks CANCELLED -> IN_PROGRESS', async () => {
+        await updateTrip(coupleAId, tripId, { status: 'CANCELLED' });
+        await expect(updateTrip(coupleAId, tripId, { status: 'IN_PROGRESS' })).rejects.toThrow(InvalidTripStateTransitionError);
+      });
     });
   });
 
@@ -174,36 +234,106 @@ describe('Trip CRUD & Domain Logic', () => {
     });
   });
 
-  describe('Journey Map Derived State', () => {
-    it('derives state correctly', async () => {
-      // Create PLANNED trip
+  describe('Derived Province Journey Status Tests', () => {
+    afterEach(async () => {
+      // Clean up trips for coupleA after each test to ensure a clean slate for derivation tests
+      await db.delete(trips).where(eq(trips.coupleId, coupleAId));
+    });
+
+    it('derives NOT_VISITED for DRAFT only', async () => {
+      await createTrip(coupleAId, {
+        title: 'Draft Trip',
+        status: 'DRAFT',
+        datePrecision: 'DAY',
+        startDate: '2023-01-01',
+        destinations: [{ provinceCode: provinceCode1, order: 1 }]
+      });
+      const states = await getProvinceJourneyStates(coupleAId);
+      const state = states.find(s => s.code === provinceCode1);
+      expect(state?.status ?? 'NOT_VISITED').toBe('NOT_VISITED');
+    });
+
+    it('derives NOT_VISITED for CANCELLED only', async () => {
+      const tripId = await createTrip(coupleAId, {
+        title: 'Cancelled Trip',
+        status: 'DRAFT',
+        datePrecision: 'DAY',
+        startDate: '2023-01-01',
+        destinations: [{ provinceCode: provinceCode1, order: 1 }]
+      });
+      await updateTrip(coupleAId, tripId, { status: 'CANCELLED' });
+      const states = await getProvinceJourneyStates(coupleAId);
+      const state = states.find(s => s.code === provinceCode1);
+      expect(state?.status ?? 'NOT_VISITED').toBe('NOT_VISITED');
+    });
+
+    it('derives PLANNING for PLANNED', async () => {
       await createTrip(coupleAId, {
         title: 'Planned Trip',
         status: 'PLANNED',
         datePrecision: 'DAY',
         startDate: '2023-01-01',
-        destinations: [{ provinceCode: provinceCode2, order: 1 }]
+        destinations: [{ provinceCode: provinceCode1, order: 1 }]
       });
+      const states = await getProvinceJourneyStates(coupleAId);
+      const state = states.find(s => s.code === provinceCode1);
+      expect(state?.status).toBe('PLANNING');
+    });
 
-      // Create COMPLETED trip
-      await createTrip(coupleAId, {
-        title: 'Completed Trip',
-        status: 'COMPLETED',
+    it('derives PLANNING for IN_PROGRESS', async () => {
+      const tripId = await createTrip(coupleAId, {
+        title: 'In Progress Trip',
+        status: 'PLANNED',
         datePrecision: 'DAY',
         startDate: '2023-01-01',
-        destinations: [{ provinceCode: provinceCode3, order: 1 }]
+        destinations: [{ provinceCode: provinceCode1, order: 1 }]
+      });
+      await updateTrip(coupleAId, tripId, { status: 'IN_PROGRESS' });
+      const states = await getProvinceJourneyStates(coupleAId);
+      const state = states.find(s => s.code === provinceCode1);
+      expect(state?.status).toBe('PLANNING');
+    });
+
+    it('derives VISITED for COMPLETED', async () => {
+      const tripId = await createTrip(coupleAId, {
+        title: 'Completed Trip',
+        status: 'PLANNED',
+        datePrecision: 'DAY',
+        startDate: '2023-01-01',
+        destinations: [{ provinceCode: provinceCode1, order: 1 }]
+      });
+      await updateTrip(coupleAId, tripId, { status: 'IN_PROGRESS' });
+      await updateTrip(coupleAId, tripId, { status: 'COMPLETED' });
+      const states = await getProvinceJourneyStates(coupleAId);
+      const state = states.find(s => s.code === provinceCode1);
+      expect(state?.status).toBe('VISITED');
+    });
+
+    it('derives VISITED for COMPLETED + future PLANNED', async () => {
+      // Completed trip
+      const t1 = await createTrip(coupleAId, {
+        title: 'Completed Trip',
+        status: 'PLANNED',
+        datePrecision: 'DAY',
+        startDate: '2023-01-01',
+        destinations: [{ provinceCode: provinceCode1, order: 1 }]
+      });
+      await updateTrip(coupleAId, t1, { status: 'IN_PROGRESS' });
+      await updateTrip(coupleAId, t1, { status: 'COMPLETED' });
+
+      // Future planned trip
+      await createTrip(coupleAId, {
+        title: 'Future Trip',
+        status: 'PLANNED',
+        datePrecision: 'DAY',
+        startDate: '2024-01-01',
+        destinations: [{ provinceCode: provinceCode1, order: 1 }]
       });
 
-      // Read journey states for coupleA
       const states = await getProvinceJourneyStates(coupleAId);
-      
-      // provinceCode2 (17) should be PLANNING
-      const state17 = states.find(s => s.code === '17');
-      expect(state17?.status).toBe('PLANNING');
-
-      // provinceCode3 (37) should be VISITED
-      const state37 = states.find(s => s.code === '37');
-      expect(state37?.status).toBe('VISITED');
+      const state = states.find(s => s.code === provinceCode1);
+      // VISITED should take precedence
+      expect(state?.status).toBe('VISITED');
     });
   });
 });
