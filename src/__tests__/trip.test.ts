@@ -10,9 +10,9 @@ import { InvalidTripStateTransitionError } from '@/lib/domain/trip-status';
 describe('Trip CRUD & Domain Logic', () => {
   let coupleAId: string;
   let coupleBId: string;
-  let provinceCode1 = '01'; // Hà Nội
-  let provinceCode2 = '17'; // Quảng Ninh
-  let provinceCode3 = '37'; // Ninh Bình
+  const provinceCode1 = 'HN';
+  const provinceCode2 = 'HP';
+  const provinceCode3 = 'QN'; // Ninh Bình
 
   beforeAll(async () => {
     // We assume the DB is already migrated and provinces are seeded.
