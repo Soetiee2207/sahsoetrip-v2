@@ -1,7 +1,6 @@
 import { getServerSession } from 'next-auth';
 import { authOptions } from './auth';
 import { getCurrentCouple } from '../db/repositories/couple.repository';
-import { redirect } from 'next/navigation';
 
 /**
  * Resolves the current session and actively validates Couple membership.
