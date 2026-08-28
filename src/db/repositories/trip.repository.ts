@@ -201,3 +201,56 @@ export async function reorderDestinations(coupleId: string, tripId: string, orde
     }
   });
 }
+
+export async function getTripsByProvince(coupleId: string, provinceCode: string) {
+  // Find all distinct trip IDs for this couple and province
+  const matchedTripRows = await db
+    .select({ tripId: trips.id })
+    .from(tripDestinations)
+    .innerJoin(trips, eq(tripDestinations.tripId, trips.id))
+    .where(and(eq(trips.coupleId, coupleId), eq(tripDestinations.provinceCode, provinceCode)))
+    .groupBy(trips.id);
+
+  if (matchedTripRows.length === 0) {
+    return [];
+  }
+
+  const matchedTripIds = matchedTripRows.map(r => r.tripId);
+
+  // Fetch full trips ordered chronologically by startDate
+  const tripList = await db
+    .select()
+    .from(trips)
+    .where(and(eq(trips.coupleId, coupleId), sql`${trips.id} IN ${matchedTripIds}`))
+    .orderBy(asc(trips.startDate));
+
+  // Fetch all destinations for these trips
+  const allDestinations = await db
+    .select({
+      id: tripDestinations.id,
+      tripId: tripDestinations.tripId,
+      provinceCode: tripDestinations.provinceCode,
+      provinceName: provinces.name,
+      order: tripDestinations.order,
+      arrivalDate: tripDestinations.arrivalDate,
+      departureDate: tripDestinations.departureDate,
+    })
+    .from(tripDestinations)
+    .innerJoin(provinces, eq(tripDestinations.provinceCode, provinces.code))
+    .where(sql`${tripDestinations.tripId} IN ${matchedTripIds}`)
+    .orderBy(asc(tripDestinations.order));
+
+  // Group destinations by tripId
+  const destinationsByTripId = new Map<string, typeof allDestinations>();
+  for (const dest of allDestinations) {
+    const list = destinationsByTripId.get(dest.tripId) || [];
+    list.push(dest);
+    destinationsByTripId.set(dest.tripId, list);
+  }
+
+  return tripList.map(trip => ({
+    ...trip,
+    destinations: destinationsByTripId.get(trip.id) || [],
+  }));
+}
+

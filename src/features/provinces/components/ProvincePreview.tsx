@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { Province, ProvinceJourneyState } from '../types/province';
 import { useJourneyMap } from '../context/JourneyMapContext';
@@ -84,10 +85,13 @@ export const ProvincePreview: React.FC<ProvincePreviewProps> = ({ province, onCl
               </div>
             </div>
 
-            <button className="w-full py-4 rounded-xl bg-foreground text-background font-medium hover:bg-foreground/90 transition-colors flex items-center justify-center gap-2">
+            <Link 
+              href={`/provinces/${province.code}`}
+              className="w-full py-4 rounded-xl bg-foreground text-background font-medium hover:bg-foreground/90 transition-colors flex items-center justify-center gap-2"
+            >
               <Map size={18} />
               Explore province
-            </button>
+            </Link>
           </div>
         </div>
       </motion.div>

@@ -9,12 +9,13 @@ import type { Province } from '../hooks/useProvinceSearch';
 
 interface TripEditorModalProps {
   trip?: TripDTO | null; // null/undefined means Create mode
+  initialProvinceCode?: string;
   onClose: () => void;
   onSaved: () => void;
   allProvinces: Province[];
 }
 
-export function TripEditorModal({ trip, onClose, onSaved, allProvinces }: TripEditorModalProps) {
+export function TripEditorModal({ trip, initialProvinceCode, onClose, onSaved, allProvinces }: TripEditorModalProps) {
   const isEdit = !!trip;
   
   const [title, setTitle] = useState(trip?.title || '');
@@ -26,7 +27,11 @@ export function TripEditorModal({ trip, onClose, onSaved, allProvinces }: TripEd
   
   // We'll manage destinations purely in state during edit/create
   const [destinations, setDestinations] = useState<Partial<TripDestinationDTO>[]>(
-    trip?.destinations ? [...trip.destinations].sort((a, b) => a.order - b.order) : []
+    trip?.destinations
+      ? [...trip.destinations].sort((a, b) => a.order - b.order)
+      : initialProvinceCode
+      ? [{ provinceCode: initialProvinceCode, order: 1 }]
+      : []
   );
 
   const [showPicker, setShowPicker] = useState(false);

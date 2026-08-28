@@ -107,9 +107,11 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                     <MapPin className="w-4 h-4 text-primary" />
                   </div>
                   <div className="flex-1">
-                    <h3 className="font-serif text-xl text-foreground">
-                      {getProvinceName(dest.provinceCode)}
-                    </h3>
+                    <Link href={`/provinces/${dest.provinceCode}`}>
+                      <h3 className="font-serif text-xl text-foreground hover:text-primary transition-colors cursor-pointer inline-block">
+                        {getProvinceName(dest.provinceCode)}
+                      </h3>
+                    </Link>
                     {/* Placeholder for future date overrides per destination */}
                     {dest.arrivalDate && <p className="text-sm text-muted-foreground mt-1">Arriving {dest.arrivalDate}</p>}
                   </div>
